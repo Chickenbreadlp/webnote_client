@@ -168,6 +168,7 @@ watch(saveInProgress, async () => {
         :open-dialog="editDialog.open"
         :prefill-text="editDialog.currentEntryText"
         :show-add-next="editDialog.editIndex === -1"
+        :show-changed-warning="false"
         @close="editDialog.open = false"
         @next="saveTextEntry($event, true)"
         @save="saveTextEntry($event)"

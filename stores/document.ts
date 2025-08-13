@@ -20,7 +20,9 @@ export const useDocumentStore = defineStore(
             const id = route.params.document;
 
             if (typeof id === 'string') {
-                return documents.value.find(document => document.id === id);
+                // id get's "decoded" by the browser, but we need it encoded here >.>
+                const encodedId= encodeURIComponent(id);
+                return documents.value.find(document => document.id === encodedId);
             }
 
             return undefined;

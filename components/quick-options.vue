@@ -53,7 +53,7 @@ watch(route, () => {
       icon="mdi-undo-variant"
       :to="
         route.name === 'edit-text-document'
-          ? '/documents/' + route.params.document
+          ? '/documents/' + currentPageDocument?.id
           : '/'
       "
     />
@@ -65,7 +65,7 @@ watch(route, () => {
   >
     <v-btn
       icon="mdi-undo-variant"
-      :to="'/documents/' + route.params.document"
+      :to="'/documents/' + currentPageDocument?.id"
     />
   </template>
   <template v-else-if="route.name === 'documents-document' && currentPageDocument">
@@ -73,8 +73,8 @@ watch(route, () => {
       icon="mdi-pencil"
       :to="
         ('text' in currentPageDocument)
-          ? '/edit-text/' + route.params.document
-          : '/edit-checklist/' + route.params.document
+          ? '/edit-text/' + currentPageDocument?.id
+          : '/edit-checklist/' + currentPageDocument?.id
       "
     />
     <v-btn

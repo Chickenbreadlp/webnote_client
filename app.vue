@@ -18,10 +18,10 @@ const pageTitle = computed(() => {
     case 'new-checklist':
       return 'Neue Checkliste';
     case 'documents-document':
-      return documentStore.documents.find(document => document.id === route.params.document)?.title;
+      return documentStore.currentPageDocument?.title;
     case 'edit-text-document':
     case 'edit-checklist-document':
-      return documentStore.documents.find(document => document.id === route.params.document)?.title + ' bearbeiten';
+      return documentStore.currentPageDocument?.title + ' bearbeiten';
     default:
       return route.name;
   }
