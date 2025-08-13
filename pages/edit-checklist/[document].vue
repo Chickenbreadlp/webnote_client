@@ -181,6 +181,9 @@ async function removeEntry(index: number) {
               />
 
               <template v-slot:append>
+                <span v-if="element.crossed" class="pl-2 opacity-70">
+                  <v-icon size="small" icon="mdi-format-strikethrough" />
+                </span>
                 <v-btn
                   color="red"
                   variant="text"

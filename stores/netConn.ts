@@ -127,7 +127,7 @@ export const useNetConn = defineStore(
                         }
 
                         if (wsConnectionStatus.value === WSReadyState.CLOSED && import.meta.client) {
-                            const restartTimeout = Math.ceil(4000 + (Math.random() * 2000));
+                            const restartTimeout = Math.ceil(1000 + (Math.random() * 1000));
                             createWebSocket(restartTimeout);
                         }
                     }, 250);
