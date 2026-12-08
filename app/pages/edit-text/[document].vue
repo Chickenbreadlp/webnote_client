@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { DateTime } from "luxon";
+import { useIsApp } from '~/composables/useIsApp.ts';
 
 const router = useRouter()
 const documentStore = useDocumentStore();
 
-const { saveInProgress } = storeToRefs(documentStore);
+const isApp = useIsApp()
 documentStore.inProgressDocument = {
   changed: false,
   savable: true
 }
-saveInProgress.value = false;
+documentStore.saveInProgress = false;
 
 let startingVals = {
   id: '',
@@ -29,26 +30,7 @@ watch(text, (newVal) => {
   }
 });
 
-if (!documentStore.currentPageDocument || !('text' in documentStore.currentPageDocument)) {
-  router.push('/');
-}
-else {
-  startingVals = {
-    id: documentStore.currentPageDocument.id,
-    text: documentStore.currentPageDocument.text
-  };
-
-  text.value = startingVals.text;
-
-  effect(() => {
-    documentStore.inProgressDocument.changed =
-      text.value !== '' &&
-      text.value !== startingVals.text
-      ;
-  });
-}
-
-watch(saveInProgress, async () => {
+watch(() => documentStore.saveInProgress, async () => {
   const changeDocument: DocumentChange = {
     type: 'update',
     timestamp: DateTime.utc().toISO(),
@@ -60,22 +42,51 @@ watch(saveInProgress, async () => {
 
   await documentStore.stageChange(changeDocument);
   await router.push('/documents/' + startingVals.id);
-  // TODO: implement saving
+})
+
+onMounted(async () => {
+  await nextTick();
+  if (documentStore.currentPageDocument && 'text' in documentStore.currentPageDocument) {
+    startingVals = {
+      id: documentStore.currentPageDocument.id,
+      text: documentStore.currentPageDocument.text
+    };
+
+    text.value = startingVals.text;
+
+    effect(() => {
+      documentStore.inProgressDocument.changed =
+        text.value !== '' &&
+        text.value !== startingVals.text
+      ;
+    });
+  }
+  else {
+    router.push('/');
+  }
 })
 </script>
 
 <template>
-  <v-container>
-    <v-textarea
+  <div
+    :class="{
+      'app-layout': isApp
+    }"
+  >
+    <v-container>
+      <v-textarea
         v-model="text"
         label="Text"
         :error="!!textError"
         :error-messages="textError"
         auto-grow
-    />
-  </v-container>
+      />
+    </v-container>
+  </div>
 </template>
 
-<style scoped>
-
+<style lang="scss" scoped>
+.app-layout {
+  padding-right: $viewport-inset-right;
+}
 </style>

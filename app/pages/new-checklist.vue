@@ -4,12 +4,11 @@ import { DateTime } from 'luxon';
 const router = useRouter();
 const documentStore = useDocumentStore();
 
-const { saveInProgress } = storeToRefs(documentStore);
 documentStore.inProgressDocument = {
   changed: false,
   savable: false
 }
-saveInProgress.value = false;
+documentStore.saveInProgress = false;
 
 const crossedClasses = 'text-medium-emphasis text-decoration-line-through';
 
@@ -87,7 +86,7 @@ function removeEntry(index: number) {
   list.value.splice(index, 1);
 }
 
-watch(saveInProgress, async () => {
+watch(() => documentStore.saveInProgress, async () => {
   const newDocument: DocumentChange = {
     type: 'create',
     timestamp: DateTime.utc().toISO(),

@@ -1,5 +1,3 @@
-import { WSMessageTypes, WSReadyState } from '~/utils/types';
-
 export const useNetConn = defineStore(
     'netConn',
     () => {
@@ -149,7 +147,10 @@ export const useNetConn = defineStore(
                 if (ws && ws.readyState === WebSocket.OPEN) {
                     let callbackId = 0;
                     if (callbacks.value.length > 0) {
-                        callbackId = callbacks.value[callbacks.value.length - 1].id + 1;
+                        const callback = callbacks.value[callbacks.value.length - 1]
+                        if (callback) {
+                            callbackId = callback.id + 1;
+                        }
                     }
 
                     ws.send(JSON.stringify({ msgType, callbackId, ...payload }));

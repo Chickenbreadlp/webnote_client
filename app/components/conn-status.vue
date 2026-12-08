@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { WSReadyState } from '~/utils/types';
+import { useIsApp } from '~/composables/useIsApp.ts';
 
 const runtimeConfig = useRuntimeConfig();
 const settingsStore = useSettingsStore();
 const netConn = useNetConn();
 
+const isApp = useIsApp()
 const states: ConnectionStatusConfig = {
   'connected': {
     color: 'success',
@@ -50,7 +51,10 @@ function toggleSyncPause() {
 
 <template>
   <v-list
-    class="non-selectable py-0"
+    class="conn-status non-selectable py-0"
+    :class="{
+      'conn-status--app': isApp
+    }"
     :bg-color="states[status].color"
   >
     <v-list-item
@@ -61,3 +65,10 @@ function toggleSyncPause() {
     />
   </v-list>
 </template>
+
+<style lang="scss" scoped>
+.conn-status--app {
+  padding-top: $viewport-inset-top;
+  padding-left: $viewport-inset-left;
+}
+</style>

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { DateTime } from 'luxon';
+import { useIsApp } from '~/composables/useIsApp.ts';
+import { useListScrollAnchor } from '~/composables/useListScrollAnchor.ts';
 
 const router = useRouter();
 const documentStore = useDocumentStore();
 const settingsStore = useSettingsStore();
+
+const isApp = useIsApp()
 
 const list = ref<ChecklistEntry[]>([]);
 const listIds = computed(() => {
@@ -11,51 +15,11 @@ const listIds = computed(() => {
 });
 const nextId = ref(0);
 
-let documentId = '';
-
-watch(documentStore, () => {
-  if (documentStore.currentPageDocument && 'entries' in documentStore.currentPageDocument) {
-    list.value = [...documentStore.currentPageDocument.entries];
-
-    let currentEditIndexFound = false;
-    for (const entry of list.value) {
-      if (entry.id >= nextId.value) {
-        nextId.value = entry.id + 1;
-      }
-
-      if (entry.id === editDialog.value.editId) {
-        currentEditIndexFound = true;
-        if (
-          editDialog.value.currentEntryText !== entry.text &&
-          editDialog.value.open
-        ) {
-          editDialog.value.showChangedWarning = true;
-        }
-      }
-    }
-
-    if (
-      editDialog.value.open &&
-      editDialog.value.editId !== -1 &&
-      !currentEditIndexFound
-    ) {
-      editDialog.value.open = false;
-    }
+const documentId = computed(() => {
+  if (documentStore.currentPageDocument && 'id' in documentStore.currentPageDocument) {
+    return documentStore.currentPageDocument.id;
   }
 });
-if (documentStore.currentPageDocument && 'entries' in documentStore.currentPageDocument) {
-  list.value = [...documentStore.currentPageDocument.entries];
-  documentId = documentStore.currentPageDocument.id;
-
-  for (const entry of list.value) {
-    if (entry.id >= nextId.value) {
-      nextId.value = entry.id + 1;
-    }
-  }
-}
-else {
-  router.push('/');
-}
 
 const editDialog = ref({
   open: false,
@@ -79,7 +43,7 @@ function openEditDialog(index: number) {
   editDialog.value = {
     open: true,
     editIndex: index,
-    editId: list.value[index].id,
+    editId: list.value[index].id as number,
     currentEntryText: list.value[index].text,
     addOnTop: false,
     showChangedWarning: false
@@ -88,7 +52,7 @@ function openEditDialog(index: number) {
 
 async function saveTextEntry(entryText: string, dontClose = false) {
   const changeObj: DocumentChange = {
-    document: documentId,
+    document: documentId.value,
     timestamp: DateTime.utc().toISO(),
     type: 'update'
   }
@@ -126,7 +90,7 @@ async function saveTextEntry(entryText: string, dontClose = false) {
 }
 async function orderChanged() {
   const changeObj: DocumentChange = {
-    document: documentId,
+    document: documentId.value,
     timestamp: DateTime.utc().toISO(),
     type: 'update',
     entryReorder: listIds.value
@@ -135,17 +99,63 @@ async function orderChanged() {
 }
 async function removeEntry(index: number) {
   const changeObj: DocumentChange = {
-    document: documentId,
+    document: documentId.value,
     timestamp: DateTime.utc().toISO(),
     type: 'update',
     entryRemove: list.value[index].id
   };
   await documentStore.stageChange(changeObj);
 }
+
+watch(documentStore, () => {
+  if (documentStore.currentPageDocument && 'entries' in documentStore.currentPageDocument) {
+    list.value = [...documentStore.currentPageDocument.entries];
+
+    let currentEditIndexFound = false;
+    for (const entry of list.value) {
+      if (entry.id >= nextId.value) {
+        nextId.value = entry.id + 1;
+      }
+
+      if (entry.id === editDialog.value.editId) {
+        currentEditIndexFound = true;
+        if (
+          editDialog.value.currentEntryText !== entry.text &&
+          editDialog.value.open
+        ) {
+          editDialog.value.showChangedWarning = true;
+        }
+      }
+    }
+
+    if (
+      editDialog.value.open &&
+      editDialog.value.editId !== -1 &&
+      !currentEditIndexFound
+    ) {
+      editDialog.value.open = false;
+    }
+  }
+}, { immediate: true });
+
+// Restore the previously saved scroll position of the list (data attr: data-entry-idx)
+useListScrollAnchor('createEntryIdx')
+
+onMounted(async () => {
+  await nextTick();
+  if (!documentStore.currentPageDocument || !('entries' in documentStore.currentPageDocument)) {
+    router.push('/')
+  }
+})
 </script>
 
 <template>
-  <v-container fluid>
+  <v-container
+    :class="{
+      'app-layout': isApp
+    }"
+    fluid
+  >
     <v-list bg-color="transparent" class="mx-n4 non-selectable">
       <v-divider />
       <template v-if="list.length > 0">
@@ -168,7 +178,7 @@ async function removeEntry(index: number) {
         @end="orderChanged()"
       >
         <template #item="{ element, index }">
-          <div>
+          <div :data-create-entry-idx="index">
             <v-list-item
               @click.stop="openEditDialog(index)"
             >
@@ -220,3 +230,11 @@ async function removeEntry(index: number) {
     </v-list>
   </v-container>
 </template>
+
+<style lang="scss" scoped>
+.app-layout {
+  .v-list-item {
+    padding-right: $viewport-inset-right;
+  }
+}
+</style>

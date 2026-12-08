@@ -1,0 +1,1 @@
+export const SCROLL_ANCHOR_KEY = "listScrollAnchor";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { openDialog, prefillText } = defineProps<{
+const props = defineProps<{
   openDialog: boolean;
   prefillText: string;
   showAddNext: boolean;
@@ -20,16 +20,33 @@ function focusInput() {
     inputField.value.focus();
   }
 }
+function saveEntry() {
+  emit('save', entryText.value)
+}
 function nextEntry() {
   emit('next', entryText.value);
   entryText.value = '';
   focusInput();
 }
 
-effect(() => {
-  if (openDialog) {
-    entryText.value = prefillText;
-    focusInput();
+function onEnterKey() {
+  const mediaQuery = window.matchMedia('(min-height: 200px)')
+
+  if (mediaQuery.matches) {
+    if (props.showAddNext) {
+      nextEntry();
+    } else {
+      saveEntry();
+    }
+  }
+}
+
+watch(() => props.openDialog, (isOpen) => {
+  if (isOpen) {
+    entryText.value = props.prefillText;
+    nextTick(() => {
+      focusInput();
+    })
   }
 });
 </script>
@@ -49,6 +66,7 @@ effect(() => {
           ref="editChecklistEntryInput"
           label="Text"
           :hide-details="true"
+          @keydown.enter="onEnterKey()"
         />
 
         <v-expand-transition>
@@ -80,7 +98,7 @@ effect(() => {
         <v-btn
           text="Speichern"
           color="green"
-          @click="emit('save', entryText)"
+          @click="saveEntry()"
         ></v-btn>
       </v-card-actions>
     </v-card>

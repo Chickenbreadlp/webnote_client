@@ -1,5 +1,3 @@
-import { type DocumentChange, type DocumentPage, WSMessageTypes } from '~/utils/types';
-
 export const useDocumentStore = defineStore(
     'documents',
     () => {
@@ -16,7 +14,7 @@ export const useDocumentStore = defineStore(
         const documents = ref<DocumentPage[]>([]);
         const stagedChanges = ref<DocumentChange[]>([]);
 
-        const currentPageDocument = computed(() => {
+        const currentPageDocument = computed<DocumentPage | undefined>(() => {
             const id = route.params.document;
 
             if (typeof id === 'string') {
@@ -66,53 +64,58 @@ export const useDocumentStore = defineStore(
                 case 'update':
                     const documentId = documents.value.findIndex(document => document.id === change.document);
                     if (documentId !== -1) {
-                        const document = documents.value[documentId];
+                        const documentObj = documents.value[documentId];
 
-                        if (change.textChange && 'text' in document) document.text = change.textChange;
-                        if (change.entryChange && 'entries' in document) {
-                            const entryChange = change.entryChange;
-                            const entryIndex = document.entries.findIndex(entry => entry.id === entryChange.id);
+                        if (documentObj) {
+                            if (change.textChange && 'text' in documentObj) {
+                                documentObj.text = change.textChange;
+                            }
+                            if (change.entryChange && 'entries' in documentObj) {
+                                const entryChange = change.entryChange;
+                                const entryIndex = documentObj.entries.findIndex(entry => entry.id === entryChange.id);
 
-                            if (entryIndex !== -1) {
-                                const entry = document.entries[entryIndex];
+                                if (entryIndex !== -1) {
+                                    const entry = documentObj.entries[entryIndex];
 
-                                if (entryChange.newText)
-                                    entry.text = entryChange.newText;
-                                if (entryChange.newCrossedState === true || entryChange.newCrossedState === false)
-                                    entry.crossed = entryChange.newCrossedState;
-                            }
-                        }
-                        if (change.entryAdd && 'entries' in document) {
-                            if (change.entryAdd.atTop) {
-                                document.entries.unshift({
-                                    id: change.entryAdd.id,
-                                    text: change.entryAdd.text,
-                                    crossed: change.entryAdd.crossedState
-                                });
-                            }
-                            else {
-                                document.entries.push({
-                                    id: change.entryAdd.id,
-                                    text: change.entryAdd.text,
-                                    crossed: change.entryAdd.crossedState
-                                });
-                            }
-                        }
-                        if (typeof change.entryRemove === 'number' && 'entries' in document) {
-                            const index = document.entries.findIndex(entry => entry.id === change.entryRemove);
-                            if (index !== -1) {
-                                document.entries.splice(index, 1);
-                            }
-                        }
-                        if (change.entryReorder && 'entries' in document) {
-                            const newEntryOrder = [];
-                            for (const entryId of change.entryReorder) {
-                                const entry = document.entries.find(entry => entry.id === entryId);
-                                if (entry) {
-                                    newEntryOrder.push(entry);
+                                    if (entry) {
+                                        if (entryChange.newText)
+                                            entry.text = entryChange.newText;
+                                        if (entryChange.newCrossedState === true || entryChange.newCrossedState === false)
+                                            entry.crossed = entryChange.newCrossedState;
+                                    }
                                 }
                             }
-                            document.entries = newEntryOrder;
+                            if (change.entryAdd && 'entries' in documentObj) {
+                                if (change.entryAdd.atTop) {
+                                    documentObj.entries.unshift({
+                                        id: change.entryAdd.id,
+                                        text: change.entryAdd.text,
+                                        crossed: change.entryAdd.crossedState
+                                    });
+                                } else {
+                                    documentObj.entries.push({
+                                        id: change.entryAdd.id,
+                                        text: change.entryAdd.text,
+                                        crossed: change.entryAdd.crossedState
+                                    });
+                                }
+                            }
+                            if (typeof change.entryRemove === 'number' && 'entries' in documentObj) {
+                                const index = documentObj.entries.findIndex(entry => entry.id === change.entryRemove);
+                                if (index !== -1) {
+                                    documentObj.entries.splice(index, 1);
+                                }
+                            }
+                            if (change.entryReorder && 'entries' in documentObj) {
+                                const newEntryOrder = [];
+                                for (const entryId of change.entryReorder) {
+                                    const entry = documentObj.entries.find(entry => entry.id === entryId);
+                                    if (entry) {
+                                        newEntryOrder.push(entry);
+                                    }
+                                }
+                                documentObj.entries = newEntryOrder;
+                            }
                         }
                     }
                     break;

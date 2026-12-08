@@ -25,6 +25,11 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       routes: ['/']
+    },
+    esbuild: {
+      options: {
+        target: 'es2022'
+      }
     }
   },
   ssr: false,
@@ -37,13 +42,24 @@ export default defineNuxtConfig({
     },
     '@nuxt/fonts',
     '@pinia/nuxt',
-    'pinia-plugin-persistedstate/nuxt'
+    'pinia-plugin-persistedstate/nuxt',
+    '@vueuse/nuxt/module'
   ],
   vite: {
+    build: {
+      target: 'es2022'
+    },
     vue: {
       template: {
         transformAssetUrls,
       },
     },
+    css: {
+      preprocessorOptions: {
+        scss: {
+          additionalData: '@use "~/assets/scss/main.scss" as *;'
+        }
+      }
+    }
   }
 })
